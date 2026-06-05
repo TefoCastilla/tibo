@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lista de Precios</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background:#f4f4f4;
+    margin:0;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+}
+
+.buscador{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+input{
+    width:400px;
+    max-width:90%;
+    padding:14px;
+    border-radius:12px;
+    border:2px solid #ddd;
+    font-size:16px;
+    outline:none;
+    transition:0.3s;
+}
+
+input:focus{
+    border-color:#3498db;
+    box-shadow:0 0 8px rgba(52,152,219,.3);
+}
+
+.botones{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button.activo{
+    background:#222 !important;
+    color:white !important;
+    transform:translateY(-2px);
+    box-shadow:0 4px 10px rgba(0,0,0,.3);
+}
+
+button:hover{
+    opacity:0.9;
+}
+
+.todos{background:#3498db;color:white;}
+.hierbas{background:#27ae60;color:white;}
+.frutas{background:#e67e22;color:white;}
+.verduras{background:#8e44ad;color:white;}
+
+#productos{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:15px;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    border-radius:15px;
+    box-shadow:0 4px 10px rgba(0,0,0,.1);
+    transition:0.2s;
+}
+
+.card:hover{
+    transform:translateY(-3px);
+}
+
+.nombre{
+    font-size:18px;
+    font-weight:bold;
+}
+
+.precio{
+    color:#27ae60;
+    font-size:20px;
+    margin-top:5px;
+}
+
+.categoria{
+    margin-top:10px;
+    font-size:14px;
+    color:#666;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Lista de Precios</h1>
+
+<div class="buscador">
+    <input
+        type="text"
+        id="buscar"
+        placeholder="Buscar producto..."
+    >
+</div>
+
+<div class="botones">
+    <button class="todos activo" onclick="filtrar('todos', this)">Todos</button>
+    <button class="hierbas" onclick="filtrar('hierba', this)">🌿 Hierbas</button>
+    <button class="frutas" onclick="filtrar('fruta', this)">🍊 Frutas</button>
+    <button class="verduras" onclick="filtrar('verdura', this)">🥬 Verduras</button>
+</div>
+<div id="productos"></div>
+
+<script>
+
+// REEMPLAZA ESTA URL
+const URL_CSV =
+"https://docs.google.com/spreadsheets/d/e/2PACX-1vSGgaLqVGPzFxV9D8iErL_AoOE9h2GLWoWRPIqjZB5vhIi0y4U9u8KjeehelpvRljE9QT1YGkGalN_1/pub?output=csv";
+
+let productos = [];
+let categoriaActual = "todos";
+
+async function cargarDatos(){
+
+    const response = await fetch(URL_CSV);
+    const texto = await response.text();
+    console.log(texto);
+
+    const filas = texto.split("\n").slice(1);
+
+    productos = [];
+
+    filas.forEach(fila => {
+
+        if(!fila.trim()) return;
+
+        const columnas = fila.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g);
+        if (!columnas || columnas.length < 3) return;
+
+        productos.push({
+            nombre: columnas[0]?.trim(),
+            precio: columnas[1]?.trim(),
+             categoria: columnas[2]
+                ?.trim()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+});
+        
+    });
+
+    mostrarProductos();
+}
+
+function mostrarProductos(){
+
+    const contenedor =
+    document.getElementById("productos");
+
+    const textoBusqueda =
+    document.getElementById("buscar")
+    .value
+    .toLowerCase();
+
+    contenedor.innerHTML = "";
+
+    const filtrados = productos.filter(p => {
+
+        const coincideNombre =
+        p.nombre.toLowerCase()
+        .includes(textoBusqueda);
+
+        const coincideCategoria =
+        categoriaActual === "todos"
+        || p.categoria.startsWith(categoriaActual);
+
+        return coincideNombre &&
+               coincideCategoria;
+    });
+
+    filtrados.forEach(p => {
+
+        contenedor.innerHTML += `
+        <div class="card">
+            <div class="nombre">${p.nombre}</div>
+            <div class="precio">${p.precio}</div>
+            <div class="categoria">${p.categoria}</div>
+        </div>
+        `;
+    });
+}
+
+function filtrar(cat, boton){
+
+    categoriaActual = cat;
+
+    document
+    .querySelectorAll(".botones button")
+    .forEach(btn => btn.classList.remove("activo"));
+
+    boton.classList.add("activo");
+
+    mostrarProductos();
+}
+
+document
+.getElementById("buscar")
+.addEventListener("input",
+mostrarProductos);
+
+cargarDatos();
+
+</script>
+
+</body>
+</html>
